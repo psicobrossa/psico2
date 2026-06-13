@@ -659,13 +659,21 @@ window.addEventListener("load", () => {
 });
 
 // ══════════════════════════════════════════════════════
-// API
+// API — usa GET con todos los params en la URL
+// para evitar CORS con Google Apps Script
 // ══════════════════════════════════════════════════════
 function api(accion, body = null) {
   if (!SCRIPT_URL) { toast("Configurá la URL del Apps Script", true); return Promise.resolve({ error: "Sin URL" }); }
-  const url  = body ? SCRIPT_URL : `${SCRIPT_URL}?accion=${accion}`;
-  const opts = body ? { method:"POST", body:JSON.stringify({ accion, ...body }) } : {};
-  return fetch(url, opts).then(r => r.json()).catch(e => ({ error: e.message }));
+  const params = new URLSearchParams({ accion });
+  if (body) {
+    Object.entries(body).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) params.append(k, v);
+    });
+  }
+  const url = `${SCRIPT_URL}?${params.toString()}`;
+  return fetch(url, { redirect: "follow" })
+    .then(r => r.json())
+    .catch(e => ({ error: e.message }));
 }
 
 // ══════════════════════════════════════════════════════
